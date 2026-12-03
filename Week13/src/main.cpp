@@ -169,6 +169,8 @@ int main()
 	GLuint vsVertexPositionColor = CreateShader(GL_VERTEX_SHADER, "./assets/shaders/vertex_color.vert");
 	GLuint vsColorBufferColor = CreateShader(GL_VERTEX_SHADER, "./assets/shaders/buffer_color.vert");
 	GLuint vsSkybox = CreateShader(GL_VERTEX_SHADER, "./assets/shaders/skybox.vert");
+	GLuint vsReflect = CreateShader(GL_VERTEX_SHADER, "./assets/shaders/reflect.vert");
+	GLuint vsRefract = CreateShader(GL_VERTEX_SHADER, "./assets/shaders/refract.vert");
 
 	// Fragment shaders:
 	GLuint fsLines = CreateShader(GL_FRAGMENT_SHADER, "./assets/shaders/lines.frag");
@@ -197,8 +199,8 @@ int main()
 	GLuint shaderSkybox = CreateProgram(vsSkybox, fsSkybox);
 	GLuint shaderPhong = CreateProgram(vs, fsPhong);
     GLuint shaderPhong2 = CreateProgram(vs, fsPhong2);
-	GLuint shaderReflect = CreateProgram(vs, fsReflect);
-    GLuint shaderRefract = CreateProgram(vs, fsRefract);
+	GLuint shaderReflect = CreateProgram(vsReflect, fsReflect);
+    GLuint shaderRefract = CreateProgram(vsRefract, fsRefract);
 
 	// Add the triangle shaders
 	GLuint triangleVs = CreateShader(GL_VERTEX_SHADER, "./assets/shaders/vertex_color.vert");
