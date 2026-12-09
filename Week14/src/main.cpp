@@ -366,6 +366,24 @@ int main()
 	free(pixelsCar);
 	pixelsCar = nullptr;
 
+	///////////////////////////////////Asteroid Texture//////////////////////////////////////////
+
+	int asteroidWidth, asteroidHeight, asteroidChannels = 0;
+	stbi_uc* pixelsAsteroid = stbi_load("assets/textures/asteroid/asteroid_color.png", &asteroidWidth, &asteroidHeight, &asteroidChannels, 4); // force RGBA: the PNG is RGB, but we upload it as GL_RGBA
+
+	GLuint asteroidTexture = GL_NONE;
+	glGenTextures(1, &asteroidTexture);
+	glBindTexture(GL_TEXTURE_2D, asteroidTexture);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, asteroidWidth, asteroidHeight, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixelsAsteroid);
+	glGenerateMipmap(GL_TEXTURE_2D);
+	glBindTexture(GL_TEXTURE_2D, GL_NONE);
+	free(pixelsAsteroid);
+	pixelsAsteroid = nullptr;
+
 	/////////////////////////////////// Head Texture //////////////////////////////////////////
 
 	int headWidth, headHeight, headChannels = 0;
@@ -488,7 +506,7 @@ int main()
 	// Create Mesh
 	//An OBJ file stores the physical 3D geometry of a model (such as vertices, faces, normals, and UV coordinates), while an MTL (Material Template Library) file stores the appearance and surface properties (such as colors, shininess, transparency, and links to texture images)
 	//git add -f *.obj  (your gitignore file may be ignoring .obj files, so you may need to force add them to your repo)
-	Mesh shapeMesh, cubeMesh, sphereMesh, knotMesh, planeMesh, headMesh, rockMesh, torusMesh, ct4Mesh, dynoMesh;
+	Mesh shapeMesh, cubeMesh, sphereMesh, knotMesh, planeMesh, headMesh, rockMesh, torusMesh, ct4Mesh, dynoMesh, asteroidMesh;
 	CreateMesh(&shapeMesh, PLANE);
 	CreateMesh(&cubeMesh, CUBE);
 	CreateMesh(&sphereMesh, SPHERE);
@@ -499,6 +517,7 @@ int main()
 	CreateMesh(&torusMesh, TORUS);
 	CreateMesh(&ct4Mesh, "assets/meshes/ct4.obj");
 	CreateMesh(&dynoMesh, "assets/meshes/dynotex.obj");
+	CreateMesh(&asteroidMesh, "assets/meshes/asteroid.obj");
 
 
 	//////////////////Lighting///////////////////////////
@@ -522,16 +541,20 @@ int main()
 	/////////////////Asteroids positions////////////////////////////
 
 	std::vector<Matrix> asteroids(100);
-    for(int i=0; i< asteroids.size(); i++)
-    {
-        float angle = i/(float)asteroids.size() * 2.0 * PI;
-        float minRadius = 4.0f;
-        float maxRadius = 6.0f;
-        std::uniform_real_distribution<float> x(4.0f, 6.0f);
-        std::uniform_real_distribution<float> z(4.0f, 6.0f);
-        asteroids[i] = MatrixTranslate(sinf(angle) * x(rng),0.0, cosf(angle) * z(rng));
-    }        
-
+	std::uniform_real_distribution<float> radius(4.0f, 6.0f);
+	std::uniform_real_distribution<float> height(-0.4f, 0.4f);
+	std::uniform_real_distribution<float> size(0.08f, 0.25f);   // asteroid.obj is ~2 units wide, so shrink it
+	std::uniform_real_distribution<float> axisComp(-1.0f, 1.0f);
+	std::uniform_real_distribution<float> spin(0.0f, 2.0f * PI);
+	for (int i = 0; i < asteroids.size(); i++)
+	{
+		float angle = i / (float)asteroids.size() * 2.0f * PI;
+		float r = radius(rng);
+		float s = size(rng);
+		Vector3 axis = Vector3Normalize(Vector3{ axisComp(rng), axisComp(rng), axisComp(rng) + 0.01f });
+		// scale -> random tumble -> place on the ring
+		asteroids[i] = MatrixScale(s, s, s) * MatrixRotate(axis, spin(rng)) * MatrixTranslate(sinf(angle) * r, height(rng), cosf(angle) * r);
+	}
 
 	/////////////////////////////////////////////
 
@@ -850,9 +873,9 @@ int main()
             GLint u_tex = glGetUniformLocation(shaderInstancing, "u_tex");
             glUniform1i(u_tex, 0);
             glActiveTexture(GL_TEXTURE0);
-            glBindTexture(GL_TEXTURE_2D, headTexture);
+            glBindTexture(GL_TEXTURE_2D, asteroidTexture);
             SendMat4Array(shaderInstancing, "u_world", asteroids.data(), asteroids.size());
-            DrawMeshInstanced(headMesh, 100);
+            DrawMeshInstanced(asteroidMesh, 100);
 
             break;
 		}
